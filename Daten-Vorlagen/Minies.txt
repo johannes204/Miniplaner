@@ -1,0 +1,8 @@
+<Ministrant Name="Ministrant1">
+  <Geburtsdatum Datum="01.01.2000"/>
+  <kann Weihrauch="n"/>
+</Ministrant>
+<Ministrant Name="Ministrant2">
+  <Geburtsdatum Datum="01.01.2000"/>
+  <kann Weihrauch="n"/>
+</Ministrant>

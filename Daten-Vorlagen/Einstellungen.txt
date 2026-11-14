@@ -1,0 +1,7 @@
+<Main Window>
+  <Window Position X="30" Y="7"/>
+  <Window Size Width="1175" Height="954"/>
+  <Window State="0"/>
+  <Window Autosave Time="60000"/>
+  <Window Sort Age="N"/>
+</Main Window>

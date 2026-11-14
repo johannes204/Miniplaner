@@ -1,0 +1,20 @@
+<Ansicht Eigenschaften>
+  <Eigenschaft Schriftart="Dialog"/>
+  <Eigenschaft Schriftgroesse="14"/>
+  <Eigenschaft Feldbreite="35"/>
+  <Eigenschaft FeldHoehe="25"/>
+  <Eigenschaft x-Abstand="5"/>
+  <Eigenschaft y-Abstand="5"/>
+  <Eigenschaft Messenfeldbreite="60"/>
+  <Eigenschaft Namensfeldbreite="192"/>
+</Ansicht Eigenschaften>
+<Ansicht Eigenschaften>
+  <Eigenschaft Schriftart="Dialog"/>
+  <Eigenschaft Schriftgroesse="14"/>
+  <Eigenschaft Feldbreite="35"/>
+  <Eigenschaft FeldHoehe="25"/>
+  <Eigenschaft x-Abstand="5"/>
+  <Eigenschaft y-Abstand="5"/>
+  <Eigenschaft Messenfeldbreite="60"/>
+  <Eigenschaft Namensfeldbreite="192"/>
+</Ansicht Eigenschaften>
