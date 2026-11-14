@@ -92,7 +92,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
   /*========================================================================*/
   public Miniplaner()  {
   /*========================================================================*/
-    super("Miniplaner 3.1");
+    super("Miniplaner 3.2");
     lineSeparator = System.getProperty("line.separator");
     addWindowListener(new MyClosing(true));
     mypathstring = getApplicationDirectory();
@@ -1707,7 +1707,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
       if (Math.random() < 0.9)
         JOptionPane.showMessageDialog(this,
             "Wer glaubt, hier Informationen zu finden irrt:" + lineSeparator + 
-            "Miniplaner Version 3.1 [MP3.1]" + lineSeparator + "" +
+            "Miniplaner Version 3.2 [MP3.2]" + lineSeparator + "" +
             "Copyright 27.12.2007 - 30.4.2012 Cristoforo Simonetto" + lineSeparator + 
             "All Rights Reserved" + lineSeparator + 
             "Licensed under EU Patent No. 123 456 789 0 and foreign counterparts." + lineSeparator + 
