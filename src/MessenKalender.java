@@ -89,6 +89,94 @@ public class MessenKalender extends JDialog implements ActionListener,
     lineSeparator = System.getProperty("line.separator");
   }
 
+  private String normalisiereZeit(String eingabe) {
+    String text = eingabe.trim();
+    if (text.length() == 0)
+      return "";
+
+    int stunde;
+    int minute;
+    try {
+      if (text.indexOf(":") >= 0) {
+        String[] teile = text.split(":", -1);
+        if (teile.length != 2 || teile[0].length() == 0 || teile[1].length() == 0)
+          throw new NumberFormatException();
+        stunde = Integer.parseInt(teile[0]);
+        minute = Integer.parseInt(teile[1]);
+      }
+      else if (text.length() <= 2) {
+        stunde = Integer.parseInt(text);
+        minute = 0;
+      }
+      else if (text.length() <= 4) {
+        stunde = Integer.parseInt(text.substring(0, text.length() - 2));
+        minute = Integer.parseInt(text.substring(text.length() - 2));
+      }
+      else {
+        throw new NumberFormatException();
+      }
+    }
+    catch (NumberFormatException fehler) {
+      throw new NumberFormatException();
+    }
+
+    if (stunde < 0 || stunde > 23 || minute < 0 || minute > 59)
+      throw new NumberFormatException();
+    return String.format("%02d:%02d", stunde, minute);
+  }
+
+  private int getSelectedDayIndex() {
+    for (int x = 0; x < 37; x++)
+      if (ltage[x].backgroundColor == Color.WHITE)
+        return x;
+    return -1;
+  }
+
+  private void beginNewAppointment() {
+    if (getSelectedDayIndex() < 0)
+      return;
+    for (int x = 0; x < check.length; x++) {
+      if (!check[x].isSelected()) {
+        check[x].setSelected(true);
+        eZeit[x].requestFocusInWindow();
+        eZeit[x].selectAll();
+        return;
+      }
+    }
+    JOptionPane.showMessageDialog(this,
+        "Für diesen Tag sind bereits alle möglichen Termine belegt.",
+        "Keine freie Messezeit",
+        JOptionPane.INFORMATION_MESSAGE);
+  }
+
+  private void focusDayCell(int dayIndex) {
+    if (tableKalender == null || dayIndex < 0)
+      return;
+    tableKalender.changeSelection(dayIndex / wochentag.length,
+        dayIndex % wochentag.length, false, false);
+    tableKalender.requestFocusInWindow();
+  }
+
+  private void confirmInput() {
+    int dayIndex = getSelectedDayIndex();
+    if (dayIndex >= 0 && ltage_LostFocus())
+      focusDayCell(dayIndex);
+  }
+
+  private void beginAppointmentAtFocusedDay() {
+    if (tableKalender == null)
+      return;
+    int row = tableKalender.getSelectedRow();
+    int column = tableKalender.getSelectedColumn();
+    int dayIndex = row * wochentag.length + column;
+    if (row < 0 || column < 0 || dayIndex >= ltage.length ||
+        ltage[dayIndex].tag.equals(""))
+      return;
+    if (getSelectedDayIndex() != dayIndex)
+      ltage_Click(ltage[dayIndex]);
+    beginNewAppointment();
+  }
+
   /*========================================================================*/
   public void startKalender(MesseKalender u_messen[], Point u_Viele[], String u_Kommentar[]) {
   /*========================================================================*/
@@ -556,6 +644,7 @@ public class MessenKalender extends JDialog implements ActionListener,
               "Überlastung des Programms",
               JOptionPane.INFORMATION_MESSAGE);
       }
+      refreshCalendarTable();
       return true;
     }
     catch (Exception fehler)   {
@@ -601,7 +690,8 @@ public class MessenKalender extends JDialog implements ActionListener,
           if (!eZeit[y].getText().equals(""))  {
                                          /* Ist die Zeitangabe richtig lang
                                           * und hat sie einen Doppelpunkt?  */
-            String test = eZeit[y].getText();
+            String test = normalisiereZeit(eZeit[y].getText());
+            eZeit[y].setText(test);
             int dopp = test.indexOf(":");
             if ( (dopp != 1 && dopp != 2) || (test.substring(dopp + 1).length() != 2))  {
               NumberFormatException fehler = new NumberFormatException();
@@ -629,7 +719,7 @@ public class MessenKalender extends JDialog implements ActionListener,
         }
         catch (NumberFormatException nffehler)  {
           JOptionPane.showMessageDialog(this,
-              "Die Angabe " + eZeit[y].getText() + " ist keine gültige Zeitangabe in der Form hh:mm.",
+              "Die Angabe " + eZeit[y].getText() + " ist keine gültige Zeitangabe. Erlaubt sind z. B. 9, 930, 9:5 oder 09:30.",
               "Falsche Eingabe",
               JOptionPane.INFORMATION_MESSAGE);
           eZeit[y].setText("");
@@ -993,6 +1083,7 @@ public class MessenKalender extends JDialog implements ActionListener,
       return;
     }
     tableKalender.selectAll();                       /* JTable neue Farben  */
+    refreshCalendarTable();
 
   }
 
@@ -1203,7 +1294,8 @@ public class MessenKalender extends JDialog implements ActionListener,
       eZeit[x] = new JTextField(4);
       eZeit[x].setEnabled(false);
       eZeit[x].setText("");
-      eZeit[x].setToolTipText("Zeit Eingabe für Messe (hh:mm)");
+      eZeit[x].setToolTipText("Zeit, z. B. 9, 930, 9:5 oder 09:30");
+      eZeit[x].addActionListener(event -> confirmInput());
     }
     
                                                      /* Anzahl Minies Edits */
@@ -1217,6 +1309,8 @@ public class MessenKalender extends JDialog implements ActionListener,
       eKommentar[x] = new JTextField(15);
       eKommentar[x].setEnabled(false);
       eKommentar[x].setToolTipText("Zusatzkommentar zum Gottesdienst");
+      eViele[x].addActionListener(event -> confirmInput());
+      eKommentar[x].addActionListener(event -> confirmInput());
       
       panelcheck[x].add(check[x]);
       panelcheck[x].add(eZeit[x]);
@@ -1406,7 +1500,26 @@ public class MessenKalender extends JDialog implements ActionListener,
         tableSize.height + fontMetrics.getHeight() + 3));
     tableKalender.setDefaultRenderer(Object.class, new ColoredTableCellRenderer());
     tableKalender.addMouseListener(this);
+    InputMap inputMap = tableKalender.getInputMap(JComponent.WHEN_FOCUSED);
+    ActionMap actionMap = tableKalender.getActionMap();
+    inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "newAppointment");
+    actionMap.put("newAppointment", new AbstractAction() {
+      private static final long serialVersionUID = 1L;
+
+      public void actionPerformed(ActionEvent event) {
+        beginAppointmentAtFocusedDay();
+      }
+    });
     targetPanel.add(scroll, BorderLayout.CENTER);
+  }
+
+  private void refreshCalendarTable() {
+    if (tableKalender == null)
+      return;
+    ((AbstractTableModel) tableKalender.getModel()).fireTableDataChanged();
+    tableKalender.revalidate();
+    tableKalender.repaint();
+    tableKalender.getTableHeader().repaint();
   }
 
   public boolean getDialogResult() {
