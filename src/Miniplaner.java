@@ -15,6 +15,9 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.prefs.Preferences;
 import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -31,7 +34,9 @@ public class Miniplaner extends JFrame implements ActionListener     {
   private static final String RELEASES_URL =
       "https://github.com/johannes204/Miniplaner/releases/latest";
   private static final Pattern RELEASE_TAG_PATTERN =
-      Pattern.compile("\"tag_name\"\\s*:\\s*\"[vV]?(\\d+(?:\\.\\d+){1,2})\"");
+      Pattern.compile("\"tag_name\"\\s*:\\s*\"([vV]?\\d+(?:\\.\\d+){1,2})\"");
+  private static final String DESKTOP_LAUNCHER_SKIP_COUNT =
+      "desktopLauncherPromptSkipCount";
                               /** Auflistung aller Minis(-> max Anzahl)     */
   private Minie alle[] = new Minie[MinieSize.NUMBER_MINIES];
                               /** momentane Anzahl aller Ministanten        */
@@ -3665,8 +3670,54 @@ public class Miniplaner extends JFrame implements ActionListener     {
   /*========================================================================*/
     Miniplaner frame = new Miniplaner();
     frame.setVisible(true);
+    frame.offerDesktopLauncher();
     frame.checkForUpdates();
   } 
+
+  private void offerDesktopLauncher() {
+    try {
+      Preferences preferences = Preferences.userNodeForPackage(Miniplaner.class);
+      int skipCount = preferences.getInt(DESKTOP_LAUNCHER_SKIP_COUNT, 0);
+      if (skipCount > 0) {
+        preferences.putInt(DESKTOP_LAUNCHER_SKIP_COUNT, skipCount - 1);
+        return;
+      }
+
+      Path applicationDirectory = new File(getApplicationDirectory()).toPath();
+      Path launcher = StartupLauncher.getDesktopLauncherPath(applicationDirectory);
+      if (Files.exists(launcher))
+        return;
+
+      Object[] choices = {
+          "Auf dem Desktop anlegen",
+          "Nein",
+          "Die nächsten 10 Starts nicht mehr anzeigen"
+      };
+      int choice = JOptionPane.showOptionDialog(this,
+          "Möchten Sie eine Startdatei für den Miniplaner auf dem Desktop ablegen?",
+          "Miniplaner starten",
+          JOptionPane.DEFAULT_OPTION,
+          JOptionPane.QUESTION_MESSAGE,
+          null,
+          choices,
+          choices[0]);
+      if (choice == 0) {
+        if (!StartupLauncher.createOnDesktop(applicationDirectory))
+          JOptionPane.showMessageDialog(this,
+              "Die Startdatei ist inzwischen bereits vorhanden.",
+              "Startdatei vorhanden",
+              JOptionPane.INFORMATION_MESSAGE);
+      } else if (choice == 2) {
+        preferences.putInt(DESKTOP_LAUNCHER_SKIP_COUNT, 10);
+      }
+    } catch (IOException | SecurityException fehler) {
+      JOptionPane.showMessageDialog(this,
+          "Die Desktop-Startdatei konnte nicht angeboten oder angelegt werden:"
+              + lineSeparator + fehler.getMessage(),
+          "Fehler",
+          JOptionPane.ERROR_MESSAGE);
+    }
+  }
 
   private void checkForUpdates() {
     new SwingWorker<String, Void>() {
@@ -3701,27 +3752,30 @@ public class Miniplaner extends JFrame implements ActionListener     {
 
       protected void done() {
         try {
-          String latestVersion = get();
+          String latestTag = get();
+          String latestVersion = latestTag.replaceFirst("^[vV]", "");
           if (compareVersions(latestVersion, VERSION) > 0) {
-            int choice = JOptionPane.showConfirmDialog(Miniplaner.this,
-                "Version " + latestVersion + " ist verfügbar (installiert: " + VERSION + ")."
-                    + lineSeparator + "Möchten Sie die GitHub-Release-Seite öffnen?",
+            Object[] choices = {
+                "Jetzt automatisch aktualisieren",
+                "Release-Seite öffnen",
+                "Später"
+            };
+            int choice = JOptionPane.showOptionDialog(Miniplaner.this,
+                "Version " + latestTag + " ist verfügbar (installiert: " + VERSION + ")."
+                    + lineSeparator
+                    + "Das Update ersetzt die Programmquellen; persönliche Daten bleiben erhalten."
+                    + lineSeparator
+                    + "Zum Anwenden müssen Sie danach neu starten.",
                 "Update verfügbar",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.INFORMATION_MESSAGE);
-            if (choice == JOptionPane.YES_OPTION) {
-              try {
-                if (!Desktop.isDesktopSupported())
-                  throw new UnsupportedOperationException("Desktop-Browser wird nicht unterstützt.");
-                Desktop.getDesktop().browse(URI.create(RELEASES_URL));
-              } catch (IOException | UnsupportedOperationException | SecurityException fehler) {
-                JOptionPane.showMessageDialog(Miniplaner.this,
-                    "Die Release-Seite konnte nicht geöffnet werden:" + lineSeparator
-                        + fehler.getMessage(),
-                    "Fehler",
-                    JOptionPane.ERROR_MESSAGE);
-              }
-            }
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.INFORMATION_MESSAGE,
+                null,
+                choices,
+                choices[2]);
+            if (choice == 0)
+              downloadUpdate(latestTag);
+            else if (choice == 1)
+              openReleasePage();
           }
         } catch (InterruptedException fehler) {
           Thread.currentThread().interrupt();
@@ -3731,6 +3785,61 @@ public class Miniplaner extends JFrame implements ActionListener     {
         }
       }
     }.execute();
+  }
+
+  private void downloadUpdate(final String releaseTag) {
+    new SwingWorker<Void, Void>() {
+      protected Void doInBackground() throws IOException {
+        File dataDirectory = new File(mypathstring);
+        File binDirectory = dataDirectory.getParentFile();
+        File projectRoot = binDirectory == null ? null : binDirectory.getParentFile();
+        if (projectRoot == null)
+          throw new IOException("Das Programmverzeichnis konnte nicht bestimmt werden.");
+        MiniplanerUpdater.install(releaseTag, projectRoot.toPath());
+        return null;
+      }
+
+      protected void done() {
+        try {
+          get();
+          JOptionPane.showMessageDialog(Miniplaner.this,
+              "Die Programmquellen wurden auf " + releaseTag + " aktualisiert."
+                  + lineSeparator
+                  + "Ihre persönlichen Daten wurden nicht verändert."
+                  + lineSeparator
+                  + "Bitte schließen Sie den Miniplaner und starten Sie ihn erneut.",
+              "Update installiert",
+              JOptionPane.INFORMATION_MESSAGE);
+        } catch (InterruptedException fehler) {
+          Thread.currentThread().interrupt();
+          JOptionPane.showMessageDialog(Miniplaner.this,
+              "Das Update wurde unterbrochen: " + fehler.getMessage(),
+              "Update fehlgeschlagen",
+              JOptionPane.ERROR_MESSAGE);
+        } catch (java.util.concurrent.ExecutionException fehler) {
+          Throwable ursache = fehler.getCause();
+          JOptionPane.showMessageDialog(Miniplaner.this,
+              "Das Update konnte nicht installiert werden:"
+                  + lineSeparator + ursache.getMessage(),
+              "Update fehlgeschlagen",
+              JOptionPane.ERROR_MESSAGE);
+        }
+      }
+    }.execute();
+  }
+
+  private void openReleasePage() {
+    try {
+      if (!Desktop.isDesktopSupported())
+        throw new UnsupportedOperationException("Desktop-Browser wird nicht unterstützt.");
+      Desktop.getDesktop().browse(URI.create(RELEASES_URL));
+    } catch (IOException | UnsupportedOperationException | SecurityException fehler) {
+      JOptionPane.showMessageDialog(this,
+          "Die Release-Seite konnte nicht geöffnet werden:" + lineSeparator
+              + fehler.getMessage(),
+          "Fehler",
+          JOptionPane.ERROR_MESSAGE);
+    }
   }
 
   private static int compareVersions(String first, String second) {
