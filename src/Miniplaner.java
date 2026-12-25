@@ -78,6 +78,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
   private int sizeFramey = 0;
                               /** Windows State beim Laden                  */
   private int statusFrame = 0;
+  private Rectangle normalBounds;
                               /** Autosave Zeit beim Laden                  */
   private int timeriFrame = 0;
                              /** Minis nach Alter auflisten  beim Laden    */
@@ -94,6 +95,15 @@ public class Miniplaner extends JFrame implements ActionListener     {
     super("Miniplaner 3.2");
     lineSeparator = System.getProperty("line.separator");
     addWindowListener(new MyClosing(true));
+    addComponentListener(new ComponentAdapter() {
+      public void componentMoved(ComponentEvent event) {
+        rememberNormalBounds();
+      }
+
+      public void componentResized(ComponentEvent event) {
+        rememberNormalBounds();
+      }
+    });
     mypathstring = getApplicationDirectory();
     assignIcon();
     mypathstring = new File(mypathstring, "Daten").getAbsolutePath();
@@ -484,7 +494,9 @@ public class Miniplaner extends JFrame implements ActionListener     {
       timer.setInterval(timeri);                        /* in Millisekunden */
        
       setWindowBoundsOnScreen(locationx, locationy, sizex, sizey);
+      normalBounds = new Rectangle(getBounds());
       this.setBackground(Color.lightGray);
+      setExtendedState(status);
       this.setVisible(true);
     }
 
@@ -504,6 +516,11 @@ public class Miniplaner extends JFrame implements ActionListener     {
     Rectangle usableBounds = GraphicsEnvironment.getLocalGraphicsEnvironment()
         .getMaximumWindowBounds();
     setBounds(getVisibleWindowBounds(usableBounds, x, y, width, height));
+  }
+
+  private void rememberNormalBounds() {
+    if (getExtendedState() == NORMAL)
+      normalBounds = getBounds();
   }
 
   static Rectangle getVisibleWindowBounds(Rectangle usableBounds, int x, int y,
@@ -2975,19 +2992,16 @@ public class Miniplaner extends JFrame implements ActionListener     {
   public String createEinstellungXml(boolean mandatory)  {
   /*========================================================================*/
     String kette = null;
-                                                       /* Optik speichern   */
-                                           /* falls minimiert oder maximiert,
-                                            *  erst in Normzustand bringen: */
-    if (getExtendedState() != NORMAL)   {
-      setVisible(false);
-      setExtendedState(NORMAL);
-    }
+    Rectangle bounds = getExtendedState() == NORMAL || normalBounds == null
+        ? getBounds() : normalBounds;
+    if (getExtendedState() == NORMAL)
+      normalBounds = new Rectangle(bounds);
     
-    int aktLocationFramex = getLocation().x;    /* aktuelle Position Frame x*/
-    int aktLocationFramey = getLocation().y;    /* aktuelle Position Frame y*/
-    int aktSizeFramex = getSize().width;        /* aktuelle Größe Frame x   */
-    int aktSizeFramey = getSize().height;       /* aktuelle Größe Frame y   */
-    int aktStatusFrame = getExtendedState();  //0: NORMAL, 2: MAXIMIZED, 1 MINIMIZED
+    int aktLocationFramex = bounds.x;           /* aktuelle Position Frame x*/
+    int aktLocationFramey = bounds.y;           /* aktuelle Position Frame y*/
+    int aktSizeFramex = bounds.width;           /* aktuelle Größe Frame x   */
+    int aktSizeFramey = bounds.height;          /* aktuelle Größe Frame y   */
+    int aktStatusFrame = getExtendedState();
     int autosave = 0;
     String alter = "N";
                                                      /* Autosave            */
