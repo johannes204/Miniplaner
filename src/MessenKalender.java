@@ -103,6 +103,8 @@ public class MessenKalender extends JDialog implements ActionListener,
           throw new NumberFormatException();
         stunde = Integer.parseInt(teile[0]);
         minute = Integer.parseInt(teile[1]);
+        if (teile[1].length() == 1)
+          minute *= 10;
       }
       else if (text.length() <= 2) {
         stunde = Integer.parseInt(text);
@@ -719,7 +721,7 @@ public class MessenKalender extends JDialog implements ActionListener,
         }
         catch (NumberFormatException nffehler)  {
           JOptionPane.showMessageDialog(this,
-              "Die Angabe " + eZeit[y].getText() + " ist keine gültige Zeitangabe. Erlaubt sind z. B. 9, 930, 9:5 oder 09:30.",
+              "Die Angabe " + eZeit[y].getText() + " ist keine gültige Zeitangabe. Erlaubt sind z. B. 9, 930, 9:5 (9:50) oder 09:30.",
               "Falsche Eingabe",
               JOptionPane.INFORMATION_MESSAGE);
           eZeit[y].setText("");
@@ -786,6 +788,15 @@ public class MessenKalender extends JDialog implements ActionListener,
           if (check[x].isSelected()) {
             eZeit[x].setEnabled(true);
             eViele[x].setEnabled(true);
+            boolean andererTerminAusgewaehlt = false;
+            for (int y = 0; y < check.length; y++) {
+              if (y != x && check[y].isSelected()) {
+                andererTerminAusgewaehlt = true;
+                break;
+              }
+            }
+            if (!andererTerminAusgewaehlt && eViele[x].getText().trim().equals(""))
+              eViele[x].setText("2 0");
             eKommentar[x].setEnabled(true);
             deselect = true;
           }
@@ -1294,7 +1305,7 @@ public class MessenKalender extends JDialog implements ActionListener,
       eZeit[x] = new JTextField(4);
       eZeit[x].setEnabled(false);
       eZeit[x].setText("");
-      eZeit[x].setToolTipText("Zeit, z. B. 9, 930, 9:5 oder 09:30");
+      eZeit[x].setToolTipText("Zeit, z. B. 9, 930, 9:5 (9:50) oder 09:30");
       eZeit[x].addActionListener(event -> confirmInput());
     }
     
