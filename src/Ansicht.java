@@ -98,7 +98,7 @@ public class Ansicht extends JDialog  implements ActionListener, ItemListener {
         new Color[] {Color.RED,Color.GREEN},
                                         /* Feld Vorbelegung ;
                                          * String TextFelder[][]            */
-        new String[][] {{"X","W"},{"?",""}},
+        new String[][] {{"X","W"},{"",""}},
                                         /* ; Color Background[][]           */
         new Color[][] {{Color.WHITE,Color.WHITE},{Color.WHITE,Color.GRAY}});
     }

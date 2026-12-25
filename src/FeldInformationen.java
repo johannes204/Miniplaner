@@ -21,16 +21,11 @@ public class FeldInformationen {
                               /** Ministrant kann ministrieren = true,
                                *  sonst false                               */
   boolean kannMinie[] = new boolean[MinieSize.NUMBER_MINIES];
-                              /** 0 = leer Ministrant nicht ausgewählt;
-                               *  1 = x Ministrant ministriert ohne Weihrauch;
-                               *  2 = W Ministrant ministriert mit Weihrauch;
-                               *  3 = ? Ministrant vielleicht
-                               *                          kann ministrieren */
+                              /** 0 = leer; 1 = X; 2 = W */
   byte Inf[] = new byte[MinieSize.NUMBER_MINIES];
   
   static byte MINISTRIEREN_POSSIBLE = 0;             /* Feld leer           */
   static byte MINISTRIEREN_NORMAL = 1;               /* Feld "X"            */
   static byte MINISTRIEREN_WEIHRAUCH = 2;            /* Feld "W"            */
-  static byte MINISTRIEREN_FRAGE = 3;                /* Feld "?"            */
 }
 

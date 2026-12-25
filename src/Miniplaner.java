@@ -59,7 +59,6 @@ public class Miniplaner extends JFrame implements ActionListener     {
                               /** Menü Ministranten                         */
   private JMenu menuMinistranten;
   private JMenuItem menuRuck;
-  private JCheckBoxMenuItem menuFragezeichen;
   private JCheckBoxMenuItem menuAutosave;
   private JCheckBoxMenuItem menuAlter;
                               /** Hauptpanel                                */
@@ -156,7 +155,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
         new Color[] {Color.RED,Color.GREEN},
                                         /* Feld Vorbelegung ;
                                          * String TextFelder[][]            */
-        new String[][] {{"X","W"},{"?",""}},
+        new String[][] {{"X","W"},{"",""}},
                                         /* ; Color Background[][]           */
         new Color[][] {{Color.WHITE,Color.WHITE},{Color.WHITE,Color.GRAY}});
       BigL.setVisible(true);
@@ -844,7 +843,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
         }
         datenkette = datenkette + "<";
         
-                 /* Namen und x,w,fragezeichen (=y), weiß(= h)oder grau(=g) */
+                 /* Namen und Zuweisung: x, w, weiß (= h) oder grau (= g) */
         for (int y = 0; y < menge; y++)    {
           datenkette = datenkette + alle[y].Name + "<";
           for (int x = 0; x < anzmessen; x++)    {
@@ -855,8 +854,6 @@ public class Miniplaner extends JFrame implements ActionListener     {
                 datenkette = datenkette + "x";
               else if (felder[x].Inf[y] == FeldInformationen.MINISTRIEREN_WEIHRAUCH)
                 datenkette = datenkette + "w";
-              else if (felder[x].Inf[y] == FeldInformationen.MINISTRIEREN_FRAGE)
-                datenkette = datenkette + "y";
               else 
                 datenkette = datenkette + "h";
               }
@@ -974,7 +971,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
               }
               else if (datenkette.substring(x,x + 1).equals("y"))    {
                 felder[x].kannMinie[z] = true;
-                felder[x].Inf[z] = FeldInformationen.MINISTRIEREN_FRAGE;
+                felder[x].Inf[z] = FeldInformationen.MINISTRIEREN_POSSIBLE;
               }
             }
             break;
@@ -1832,18 +1829,6 @@ public class Miniplaner extends JFrame implements ActionListener     {
 
   }
  
-  /**
-   * Fragezeichen aktivieren/deaktivieren
-   */
-  /*========================================================================*/
-  private void menuFragezeichen_click(Object source, ActionEvent e)    {
-  /*========================================================================*/
-    if (!menuFragezeichen.getState())               // getChecked())
-      menuFragezeichen.setState(false);             //.setChecked(false);
-    else
-      menuFragezeichen.setState(true);              //setChecked(true);
-    }
-  
     /**
      * Das MenuItem mit dem ausgwählt werden kann, nach welchem Kriterium
      * Normal/ nur Weihrauch/ohne Weihrauch BigL links und oben gefärbt werden soll
@@ -2265,33 +2250,13 @@ public class Miniplaner extends JFrame implements ActionListener     {
             felder[x1].Inf[y1] = FeldInformationen.MINISTRIEREN_WEIHRAUCH;
             auffelder[0][0] = Color.WHITE;
           }
-          else if (menuFragezeichen.getState())    {
-            infelder[0][0] = "?";
-            felder[x1].Inf[y1] = FeldInformationen.MINISTRIEREN_FRAGE;
-            auffelder[0][0] = Color.WHITE;
-          }
           else    {
             infelder[0][0] = "";
             felder[x1].Inf[y1] = FeldInformationen.MINISTRIEREN_POSSIBLE;
             auffelder[0][0] = Color.WHITE;
           }
         }
-                      /* erstes angeklicktes Feld X oder W und Fragez.mögl. */
-        else if ((menuFragezeichen.getState()) &&
-                 (felder[x1].Inf[y1] != FeldInformationen.MINISTRIEREN_FRAGE))
-          for (int x = Math.min(x1,x2); x <= Math.max(x1,x2); x++)
-            for (int y = Math.min(y1,y2); y <= Math.max(y1,y2); y++)    {
-              if (felder[x].kannMinie[y])    {
-                infelder[x - Math.min(x1,x2)][y - Math.min(y1,y2)] = "?";
-                felder[x].Inf[y] = FeldInformationen.MINISTRIEREN_FRAGE;
-                auffelder[x - Math.min(x1,x2)][y - Math.min(y1,y2)] = Color.WHITE;
-              }
-              else    {
-                infelder[x - Math.min(x1,x2)][y - Math.min(y1,y2)] = "";
-                auffelder[x - Math.min(x1,x2)][y - Math.min(y1,y2)] = Color.GRAY;
-              }
-            }
-          /* erstes angeclicktes Feld X oder W oder ?, Fragez. nicht möglich*/
+          /* Weitere Linksklicks löschen vorhandene Zuweisungen. */
         else
           for (int x = Math.min(x1,x2); x <= Math.max(x1,x2); x++)
             for (int y = Math.min(y1,y2); y <= Math.max(y1,y2); y++)  {
@@ -2567,13 +2532,6 @@ public class Miniplaner extends JFrame implements ActionListener     {
     setCtrlAccelerator(menuAutosave, 'U');
     menuAutosave.addActionListener(this);
     menuExtras.add(menuAutosave);
-                                                     /* Separator           */
-    menuExtras.addSeparator();
-                                                     /* Fragezeichen        */
-    menuFragezeichen = new JCheckBoxMenuItem("Fragezeichen");
-    setCtrlAccelerator(menuFragezeichen, 'Q');
-    menuFragezeichen.addActionListener(this);
-    menuExtras.add(menuFragezeichen);
                                                      /* Separator           */
     menuExtras.addSeparator();
                                                      /* Farbe normal        */
@@ -3389,8 +3347,6 @@ public class Miniplaner extends JFrame implements ActionListener     {
             s_felder[x][y] = "X";
           else if (felder[x].Inf[y] == FeldInformationen.MINISTRIEREN_WEIHRAUCH)
             s_felder[x][y] = "W";
-          else if (felder[x].Inf[y] == FeldInformationen.MINISTRIEREN_FRAGE)
-            s_felder[x][y] = "?";
           else
             s_felder[x][y] = "";
         }
@@ -3556,8 +3512,6 @@ public class Miniplaner extends JFrame implements ActionListener     {
       menuRuck_click(source, event);
     else if (cmd.equals("Autosave"))
       menuAutosave_click(source, event);
-    else if (cmd.equals("Fragezeichen"))
-      menuFragezeichen_click(source, event);
     else if (cmd.equals("Farbe normal"))
       menuFarbe_click(source, event);
     else if (cmd.equals("nur Weihrauch"))
