@@ -27,9 +27,12 @@ final class Utf8TextFiles {
       if (text.indexOf('\uFFFD') >= 0) {
         text = new String(data, StandardCharsets.ISO_8859_1);
       }
-      System.err.println("Legacy-Textdatei wird als Windows-1252 gelesen: " + fileName
-          + ". Beim nächsten Speichern wird sie als UTF-8 geschrieben.");
-      return withoutByteOrderMark(text);
+      System.err.println("Legacy-Textdatei wird mit Windows-1252/ISO-8859-1-Fallback gelesen: "
+          + fileName
+          + " und vor der Verwendung nach UTF-8 konvertiert.");
+      text = withoutByteOrderMark(text);
+      write(fileName, text);
+      return text;
     }
   }
 
