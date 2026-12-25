@@ -23,20 +23,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist "%MINIPLANER_DIR%\bin" (
-    echo "bin" wurde nicht gefunden. Kompiliere das Programm ...
-    mkdir "%MINIPLANER_DIR%\bin"
-    if errorlevel 1 (
-        echo Fehler: Das Verzeichnis "bin" konnte nicht erstellt werden.
-        pause
-        exit /b 1
-    )
-    javac -encoding UTF-8 -d "%MINIPLANER_DIR%\bin" "%MINIPLANER_DIR%\src\*.java"
-    if errorlevel 1 (
-        echo Fehler: Das Programm konnte nicht kompiliert werden.
-        pause
-        exit /b 1
-    )
+echo Kompiliere das Programm ...
+if not exist "%MINIPLANER_DIR%\bin" mkdir "%MINIPLANER_DIR%\bin"
+if errorlevel 1 (
+    echo Fehler: Das Verzeichnis "bin" konnte nicht erstellt werden.
+    pause
+    exit /b 1
+)
+javac -encoding UTF-8 -d "%MINIPLANER_DIR%\bin" "%MINIPLANER_DIR%\src\*.java"
+if errorlevel 1 (
+    echo Fehler: Das Programm konnte nicht kompiliert werden.
+    pause
+    exit /b 1
 )
 
 if not exist "%MINIPLANER_DIR%\bin\Daten" mkdir "%MINIPLANER_DIR%\bin\Daten"

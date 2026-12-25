@@ -20,11 +20,9 @@ if ! command -v javac >/dev/null 2>&1; then
     exit 1
 fi
 
-if [[ ! -d "$bin_dir" ]]; then
-    printf '"bin" wurde nicht gefunden. Kompiliere das Programm ...\n'
-    mkdir -- "$bin_dir"
-    javac -encoding UTF-8 -d "$bin_dir" "$MINIPLANER_DIR"/src/*.java
-fi
+printf 'Kompiliere das Programm ...\n'
+mkdir -p -- "$bin_dir"
+javac -encoding UTF-8 -d "$bin_dir" "$MINIPLANER_DIR"/src/*.java
 
 data_dir="$bin_dir/Daten"
 mkdir -p -- "$data_dir"
