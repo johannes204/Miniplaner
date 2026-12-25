@@ -818,7 +818,7 @@ public class MiniesBearbeiten extends JDialog
               "Bitte richtig eingeben",
               "Wirklich nötig?",
               JOptionPane.INFORMATION_MESSAGE);
-        else if (u_menge == u_alle.length)
+        else if (u_menge >= u_alle.length)
           JOptionPane.showMessageDialog(this,
               "Mehr als " + u_alle.length + " Ministranten sind sehr viel für eine Gemeinde und zu viel für dieses schöne Programm",
               "Overload",
@@ -958,7 +958,7 @@ public class MiniesBearbeiten extends JDialog
           }
           else if (yes == DialogResult.YES)    {
                                                      /* Mini löschen        */
-            for (int x = listBox.getSelectedIndex(); x < u_menge; x++)
+            for (int x = listBox.getSelectedIndex(); x < u_menge - 1; x++)
               u_alle[x] = u_alle[x + 1];
             u_menge--;
             SpeichernMinies();

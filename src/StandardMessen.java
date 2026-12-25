@@ -177,7 +177,7 @@ public class StandardMessen extends JDialog implements ActionListener,
             if (stdMesse[anz].Soll.equals(new Point(-1,-1)))
               break;
                                         /* bereits existieren maximal viele */
-          if (anz == stdMesse.length -1 && !stdMesse[anz].Soll.equals(new Point(-1,-1))) {
+          if (anz >= stdMesse.length) {
             JOptionPane.showMessageDialog(this,
                 "In diesem Programm können nur " + stdMesse.length + " verschiedene Standardmessen eingegeben werden.",
                 "Overload",

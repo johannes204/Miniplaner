@@ -555,6 +555,15 @@ public class Miniplaner extends JFrame implements ActionListener     {
         if (ig < 0) {            /* kein Geburtstag vorhanden (altes Format)*/
                                  /* Umwandeln des Textes in Minie-Format    */
           for (; 0 < datenkette.length();) {
+            if (zahl >= alle.length) {
+              JOptionPane.showMessageDialog(this,
+                  "Die Datei enthält mehr als " + MinieSize.NUMBER_MINIES +
+                  " Ministranten. Weitere Einträge werden nicht geladen.",
+                  "Zu viele Ministranten",
+                  JOptionPane.INFORMATION_MESSAGE);
+              menge = MinieSize.NUMBER_MINIES;
+              return;
+            }
             int boobeginn = datenkette.indexOf("<");
             alle[zahl].Name = datenkette.substring(0,boobeginn);
 
@@ -620,6 +629,15 @@ public class Miniplaner extends JFrame implements ActionListener     {
             Minie minih = createMinistrantMinie(minitoch);
             if (minih == null) {                     /* Fehler aufgetreten  */
               menge = 0;
+              return;
+            }
+            if (zahl >= alle.length) {
+              JOptionPane.showMessageDialog(this,
+                  "Die Datei enthält mehr als " + MinieSize.NUMBER_MINIES +
+                  " Ministranten. Weitere Einträge werden nicht geladen.",
+                  "Zu viele Ministranten",
+                  JOptionPane.INFORMATION_MESSAGE);
+              menge = zahl;
               return;
             }
             alle[zahl] = minih;                      /* Eintrag bilden      */
@@ -800,11 +818,15 @@ public class Miniplaner extends JFrame implements ActionListener     {
     if (openFileDialog.getTitle().equals("Speichern unter")) {
       try  {                                        /* Sicherheits try-catch */
                                             /* Anzahl der Messen feststellen */
+        boolean terminatorGefunden = false;
         for (int x = 0; x < felder.length; x++)
           if (felder[x].Messe.equals(new MesseKalender(0)))    {
             anzmessen = x;
+            terminatorGefunden = true;
             break;
           }
+        if (!terminatorGefunden)
+          anzmessen = felder.length;
             
                                             /* Messen felder.messe eingeben */
         for (int x = 0; x < anzmessen; x++)    {
@@ -883,9 +905,11 @@ public class Miniplaner extends JFrame implements ActionListener     {
         this.menuNeu_click(new Object(), false);
             
                                             /* Messen felder.messe einlesen */
+        boolean terminatorGefunden = false;
         for (int x = 0; x < felder.length; x++)    {
           if (datenkette.startsWith("<"))    {
             anzmessen = x;
+            terminatorGefunden = true;
             break;
           }
                                                      /* Messe Kalender      */
@@ -918,6 +942,8 @@ public class Miniplaner extends JFrame implements ActionListener     {
             datenkette = datenkette.substring(datenkette.indexOf("<") + 1);
           }
         }
+        if (!terminatorGefunden)
+          anzmessen = felder.length;
         datenkette = datenkette.substring(1);
             
                               /* Namen und Eintragungen einlesen            */
@@ -927,10 +953,10 @@ public class Miniplaner extends JFrame implements ActionListener     {
           String name = datenkette.substring(0, datenkette.indexOf("<"));
           datenkette = datenkette.substring(datenkette.indexOf("<") + 1);
                                            /*Suchen, ob es ihn in alle gibt */
-          for (int z = 0; z <= menge; z++)     {
-            if (z == menge)                          /* Nicht gefunden      */
-              fehlen = fehlen + name + ", ";
+          boolean gefunden = false;
+          for (int z = 0; z < menge; z++)     {
             if (name.equals(alle[z].Name))    {      /* gefunden            */
+              gefunden = true;
               ubtr[z] = true;        /* Merken, dass diese Person Daten hat */
                                                  /* Eintragungen übernehmen */
             for (int x = 0; x < anzmessen; x++) {    
@@ -954,9 +980,19 @@ public class Miniplaner extends JFrame implements ActionListener     {
             break;
           }
         }
+        if (!gefunden)
+          fehlen = fehlen + name + ", ";
         datenkette = datenkette.substring(datenkette.indexOf("<<") + 2);
         if (datenkette.substring(0,1).equals("<"))
           break;                         /* Ende der Abspeicherung erreicht */
+        if (y == alle.length - 1) {
+          JOptionPane.showMessageDialog(this,
+              "Die Datei enthält mehr als " + MinieSize.NUMBER_MINIES +
+              " Ministranten. Weitere Einträge werden nicht geladen.",
+              "Zu viele Ministranten",
+              JOptionPane.INFORMATION_MESSAGE);
+          break;
+        }
         }
       }
       catch (Exception fehler)    {
