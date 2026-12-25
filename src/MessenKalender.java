@@ -281,6 +281,13 @@ public class MessenKalender extends JDialog implements ActionListener,
       }
     }
     
+    addWindowListener(new WindowAdapter() {
+      public void windowOpened(WindowEvent event) {
+        int ersterTagIndex = (monat.getDayOfWeek() + 6) % wochentag.length;
+        focusDayCell(ersterTagIndex);
+        ltage_Click(ltage[ersterTagIndex]);
+      }
+    });
     LabelsBeschriften();
   }
 
@@ -385,7 +392,12 @@ public class MessenKalender extends JDialog implements ActionListener,
           JOptionPane.ERROR_MESSAGE);
       return;
     }
-    showTableKaleder(panel2);                        /* JTable erzeugen     */
+    if (tableKalender == null)
+      showTableKaleder(panel2);
+    else {
+      tableKalender.clearSelection();
+      refreshCalendarTable();
+    }
   }
 
   /**
@@ -1230,14 +1242,14 @@ public class MessenKalender extends JDialog implements ActionListener,
     bKleiner.setFont(new Font(labelParameter.getSchriftart(), Font.BOLD, 
     		                 (labelParameter.getSchriftgroesse() * 3) / 2));
     bKleiner.setText("<");
-    bKleiner.setToolTipText("ein Monat zurück setzen");
+    bKleiner.setToolTipText("Einen Monat zurück (Alt+Pfeil links)");
     bKleiner.addActionListener(this);
     panel1.add(bKleiner);
     
     bGroesser.setFont(new Font(labelParameter.getSchriftart(), Font.BOLD, 
     		                  (labelParameter.getSchriftgroesse() * 3) / 2));
     bGroesser.setText(">");
-    bGroesser.setToolTipText("ein Monat weiter setzen");
+    bGroesser.setToolTipText("Einen Monat weiter (Alt+Pfeil rechts)");
     bGroesser.addActionListener(this);
     panel1.add(bGroesser);
  
@@ -1247,14 +1259,14 @@ public class MessenKalender extends JDialog implements ActionListener,
     gbl3 = new GridBagLayout();
     panel3.setLayout(gbl3);         /* Layoutmanager "GridBagLayout" setzen */
     bStandard.setText("Standardmessen");
-    bStandard.setToolTipText("Standardmessen in rot angezeigen");
+    bStandard.setToolTipText("Standardmessen hinzufügen (Strg+M)");
     bStandard.addActionListener(this);
     gbc3 = setGbc(0, 7, 1, 1);    /* Layouteigenschaften des Dialogelements */
     gbl3.setConstraints(bStandard, gbc3);
     panel3.add(bStandard);
 
     bOK.setText("Übernehmen & Schließen");
-    bOK.setToolTipText("Daten über Messen übernehmen und Fenster schließen");
+    bOK.setToolTipText("Daten übernehmen und Fenster schließen (Strg+Enter)");
     setDialogResult(DialogResult.OK);
     bOK.addActionListener(this);
     gbc3 = setGbc(1, 8, 1, 1);    /* Layouteigenschaften des Dialogelements */
@@ -1262,13 +1274,39 @@ public class MessenKalender extends JDialog implements ActionListener,
     panel3.add(bOK);
     
     bAbbr.setText("Abbrechen & Schließen");
-    bAbbr.setToolTipText("Daten über Messen verwerfen und Fenster schließen");
+    bAbbr.setToolTipText("Daten verwerfen und Fenster schließen (Esc)");
     bAbbr.addActionListener(this);
     gbc3 = setGbc(2, 8, 1, 1);    /* Layouteigenschaften des Dialogelements */
     gbl3.setConstraints(bAbbr, gbc3);
     panel3.add(bAbbr);
      
     setDialogResult(DialogResult.CANCEL);
+    addKeyboardShortcut(KeyEvent.VK_M, InputEvent.CTRL_DOWN_MASK,
+                        "standardMasses", bStandard::doClick);
+    addKeyboardShortcut(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK,
+                        "acceptAndClose", bOK::doClick);
+    addKeyboardShortcut(KeyEvent.VK_ESCAPE, 0,
+                        "cancelAndClose", bAbbr::doClick);
+    addKeyboardShortcut(KeyEvent.VK_LEFT, InputEvent.ALT_DOWN_MASK,
+                        "previousMonth", bKleiner::doClick);
+    addKeyboardShortcut(KeyEvent.VK_RIGHT, InputEvent.ALT_DOWN_MASK,
+                        "nextMonth", bGroesser::doClick);
+    addKeyboardShortcut(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK,
+                        "newAppointment", this::beginAppointmentAtFocusedDay);
+  }
+
+  private void addKeyboardShortcut(int keyCode, int modifiers,
+                                   String actionName, Runnable action) {
+    InputMap inputMap = getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+    ActionMap actionMap = getRootPane().getActionMap();
+    inputMap.put(KeyStroke.getKeyStroke(keyCode, modifiers), actionName);
+    actionMap.put(actionName, new AbstractAction() {
+      private static final long serialVersionUID = 1L;
+
+      public void actionPerformed(ActionEvent event) {
+        action.run();
+      }
+    });
   }
   
   /**
@@ -1494,6 +1532,7 @@ public class MessenKalender extends JDialog implements ActionListener,
     setWochentagColumn(columnModel);
 
     tableKalender = new JTable(new MyTableKalenderModel(), columnModel);
+    tableKalender.setToolTipText("Enter: Neuen Termin für den ausgewählten Tag beginnen (Strg+N im ganzen Fenster)");
     tableKalender.setFont(new Font(labelParameter.getSchriftart(), Font.PLAIN,
                                    labelParameter.getSchriftgroesse()));
     tableKalender.setRowHeight(labelParameter.getFeldhoehe());
