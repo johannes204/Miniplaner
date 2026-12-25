@@ -4,20 +4,34 @@ import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
 import javax.swing.*;
+import java.io.BufferedReader;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
  
 /*--------------------------------------------------------------------------*/
 public class Miniplaner extends JFrame implements ActionListener     {
 /*--------------------------------------------------------------------------*/
   private static final long serialVersionUID = 1L;
+  private static final String VERSION = "3.3";
+  private static final String LATEST_RELEASE_API =
+      "https://api.github.com/repos/johannes204/Miniplaner/releases/latest";
+  private static final String RELEASES_URL =
+      "https://github.com/johannes204/Miniplaner/releases/latest";
+  private static final Pattern RELEASE_TAG_PATTERN =
+      Pattern.compile("\"tag_name\"\\s*:\\s*\"[vV]?(\\d+(?:\\.\\d+){1,2})\"");
                               /** Auflistung aller Minis(-> max Anzahl)     */
   private Minie alle[] = new Minie[MinieSize.NUMBER_MINIES];
                               /** momentane Anzahl aller Ministanten        */
@@ -92,7 +106,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
   /*========================================================================*/
   public Miniplaner()  {
   /*========================================================================*/
-    super("Miniplaner 3.3");
+    super("Miniplaner " + VERSION);
     lineSeparator = System.getProperty("line.separator");
     addWindowListener(new MyClosing(true));
     addComponentListener(new ComponentAdapter() {
@@ -1757,7 +1771,7 @@ public class Miniplaner extends JFrame implements ActionListener     {
       if (Math.random() < 0.9)
         JOptionPane.showMessageDialog(this,
             "Wer glaubt, hier Informationen zu finden irrt:" + lineSeparator + 
-            "Miniplaner Version 3.3 [MP3.3]" + lineSeparator + "" +
+            "Miniplaner Version " + VERSION + " [MP" + VERSION + "]" + lineSeparator + "" +
             "Copyright 27.12.2007 - 30.4.2012 Cristoforo Simonetto" + lineSeparator + 
             "All Rights Reserved" + lineSeparator + 
             "Licensed under EU Patent No. 123 456 789 0 and foreign counterparts." + lineSeparator + 
@@ -3651,7 +3665,85 @@ public class Miniplaner extends JFrame implements ActionListener     {
   /*========================================================================*/
     Miniplaner frame = new Miniplaner();
     frame.setVisible(true);
+    frame.checkForUpdates();
   } 
+
+  private void checkForUpdates() {
+    new SwingWorker<String, Void>() {
+      protected String doInBackground() throws IOException {
+        HttpURLConnection connection =
+            (HttpURLConnection) new URL(LATEST_RELEASE_API).openConnection();
+        connection.setConnectTimeout(3000);
+        connection.setReadTimeout(3000);
+        connection.setRequestProperty("Accept", "application/vnd.github+json");
+        connection.setRequestProperty("User-Agent", "Miniplaner/" + VERSION);
+        try {
+          int status = connection.getResponseCode();
+          if (status != HttpURLConnection.HTTP_OK)
+            throw new IOException("GitHub antwortete mit HTTP " + status);
+
+          StringBuilder response = new StringBuilder();
+          try (BufferedReader reader = new BufferedReader(
+              new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null)
+              response.append(line);
+          }
+
+          Matcher matcher = RELEASE_TAG_PATTERN.matcher(response);
+          if (!matcher.find())
+            throw new IOException("Die GitHub-Release-Antwort enthält keinen Versions-Tag.");
+          return matcher.group(1);
+        } finally {
+          connection.disconnect();
+        }
+      }
+
+      protected void done() {
+        try {
+          String latestVersion = get();
+          if (compareVersions(latestVersion, VERSION) > 0) {
+            int choice = JOptionPane.showConfirmDialog(Miniplaner.this,
+                "Version " + latestVersion + " ist verfügbar (installiert: " + VERSION + ")."
+                    + lineSeparator + "Möchten Sie die GitHub-Release-Seite öffnen?",
+                "Update verfügbar",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.INFORMATION_MESSAGE);
+            if (choice == JOptionPane.YES_OPTION) {
+              try {
+                if (!Desktop.isDesktopSupported())
+                  throw new UnsupportedOperationException("Desktop-Browser wird nicht unterstützt.");
+                Desktop.getDesktop().browse(URI.create(RELEASES_URL));
+              } catch (IOException | UnsupportedOperationException | SecurityException fehler) {
+                JOptionPane.showMessageDialog(Miniplaner.this,
+                    "Die Release-Seite konnte nicht geöffnet werden:" + lineSeparator
+                        + fehler.getMessage(),
+                    "Fehler",
+                    JOptionPane.ERROR_MESSAGE);
+              }
+            }
+          }
+        } catch (InterruptedException fehler) {
+          Thread.currentThread().interrupt();
+          System.err.println("Versionsprüfung wurde unterbrochen: " + fehler.getMessage());
+        } catch (java.util.concurrent.ExecutionException fehler) {
+          System.err.println("Versionsprüfung fehlgeschlagen: " + fehler.getCause().getMessage());
+        }
+      }
+    }.execute();
+  }
+
+  private static int compareVersions(String first, String second) {
+    String[] firstParts = first.split("\\.");
+    String[] secondParts = second.split("\\.");
+    for (int i = 0; i < Math.max(firstParts.length, secondParts.length); i++) {
+      int firstPart = i < firstParts.length ? Integer.parseInt(firstParts[i]) : 0;
+      int secondPart = i < secondParts.length ? Integer.parseInt(secondParts[i]) : 0;
+      if (firstPart != secondPart)
+        return Integer.compare(firstPart, secondPart);
+    }
+    return 0;
+  }
   
   /**
    * Erzeugung kömischer Sprüche zu Beginn
